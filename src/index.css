@@ -1,0 +1,207 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-main: #e2e8f0;
+  --text-main: #09090b;
+  --text-muted: #3f3f46;
+  color-scheme: light;
+}
+
+html.dark, :root.dark {
+  --bg-page: #09090b;
+  --bg-card: #121214;
+  --bg-subtle: #18181b;
+  --border-main: #27272a;
+  --text-main: #fafafa;
+  --text-muted: #a1a1aa;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    @apply antialiased font-sans transition-colors duration-200;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Custom clean neutral scrollbars without blue tint */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    background: #27272a;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: #3f3f46;
+  }
+}
+
+/* Universal Overrides: Remove ALL blue tints and link them to theme variables */
+.bg-\[\#0a0d14\],
+.bg-\[\#090d16\],
+.bg-\[\#070a12\] {
+  background-color: var(--bg-page) !important;
+}
+
+.bg-\[\#0f172a\],
+.bg-\[\#111726\],
+.bg-\[\#0c1220\],
+.bg-\[\#0a0f1d\],
+.bg-\[\#080d1a\],
+.bg-\[\#0c1322\],
+.bg-\[\#131e36\] {
+  background-color: var(--bg-card) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   HIGH-CONTRAST LIGHT MODE (WHITE THEME):
+   Ensures words, headers, labels, and dropdown options
+   are rendered in rich, crisp dark text.
+   ───────────────────────────────────────────────────────────── */
+html:not(.dark) {
+  color: #09090b;
+
+  /* Headings in Light Mode */
+  h1, h2, h3, h4, h5, h6 {
+    color: #09090b;
+  }
+
+  /* Labels in Light Mode */
+  label {
+    color: #18181b;
+  }
+
+  /* High contrast replacement for slate text utilities on white */
+  .text-white:not(button):not(button *):not([class*="bg-blue-"]):not([class*="bg-indigo-"]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-purple-"]):not([class*="bg-cyan-"]):not(.badge) {
+    color: #09090b !important;
+  }
+
+  .text-slate-100:not(button):not(button *) {
+    color: #09090b !important;
+  }
+
+  .text-slate-200:not(button):not(button *) {
+    color: #18181b !important;
+  }
+
+  .text-slate-300:not(button):not(button *) {
+    color: #27272a !important;
+  }
+
+  .text-slate-400:not(button):not(button *) {
+    color: #3f3f46 !important;
+  }
+
+  .text-slate-500:not(button):not(button *) {
+    color: #52525b !important;
+  }
+
+  /* Cards and elevated surfaces in light mode */
+  .border-slate-800,
+  .border-slate-700 {
+    border-color: #e4e4e7;
+  }
+
+  /* Ensure card backgrounds don't stay dark slate */
+  div.bg-slate-900:not(button):not(button *):not([role="button"]),
+  div.bg-slate-950:not(button):not(button *):not([role="button"]),
+  section.bg-slate-900 {
+    background-color: #ffffff;
+    border-color: #e4e4e7;
+    color: #09090b;
+  }
+
+  /* Ensure buttons with bg-slate-900 stay solid dark with bright white text */
+  button.bg-slate-900,
+  a.bg-slate-900 {
+    background-color: #18181b !important;
+    color: #ffffff !important;
+    border-color: #18181b !important;
+  }
+
+  button.bg-slate-900:hover,
+  a.bg-slate-900:hover {
+    background-color: #27272a !important;
+    color: #ffffff !important;
+  }
+
+  /* Dropdown Selects and Options in Light Mode */
+  select,
+  select option,
+  option {
+    background-color: #ffffff !important;
+    color: #09090b !important;
+    border-color: #e4e4e7;
+  }
+
+  /* Inputs and Textareas in Light Mode */
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    background-color: #ffffff;
+    border-color: #e4e4e7;
+    color: #09090b;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"])::placeholder,
+  textarea::placeholder {
+    color: #71717a;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  textarea:focus,
+  select:focus {
+    border-color: #09090b;
+    outline: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   DARK MODE INPUTS & SURFACES
+   ───────────────────────────────────────────────────────────── */
+html.dark {
+  /* Select and Options in Dark Mode */
+  select,
+  select option,
+  option {
+    background-color: #18181b !important;
+    color: #fafafa !important;
+    border-color: #27272a;
+  }
+
+  /* Inputs and Textareas in Dark Mode */
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    background-color: #18181b;
+    border-color: #27272a;
+    color: #fafafa;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"])::placeholder,
+  textarea::placeholder {
+    color: #71717a;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  textarea:focus,
+  select:focus {
+    border-color: #71717a;
+    outline: none;
+  }
+}
