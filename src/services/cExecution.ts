@@ -42,21 +42,61 @@ export interface OpenIdeResponse {
   error?: string;
 }
 
+const LOCAL_IDE_BASE_URL = 'http://127.0.0.1:3001';
+
+/**
+ * Fetches an IDE endpoint from same-origin first (Vite proxy / local server / Render).
+ * If same-origin returns 404 or non-JSON HTML (e.g. static GitHub Pages hosting),
+ * transparently falls back to the user's local companion server at http://127.0.0.1:3001
+ * so the deployed online link can STILL auto-detect and launch installed desktop IDEs!
+ */
+async function fetchIdeEndpoint(endpointPath: string, init?: RequestInit): Promise<Response> {
+  const tryUrl = async (url: string): Promise<Response | null> => {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch(url, { ...init, signal: controller.signal });
+      clearTimeout(timeout);
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        return res;
+      }
+      if (!res.ok && res.status !== 404 && res.status !== 405 && ct.includes('application/json')) {
+        return res;
+      }
+    } catch {}
+    return null;
+  };
+
+  // 1. Same-origin API (local Vite proxy or Render Node server)
+  const sameOrigin = await tryUrl(endpointPath);
+  if (sameOrigin) return sameOrigin;
+
+  // 2. Fallback to loopback companion server on user's own PC (works from GitHub Pages!)
+  if (typeof window !== 'undefined') {
+    const isAlreadyLocal3001 = window.location.origin === LOCAL_IDE_BASE_URL;
+    if (!isAlreadyLocal3001) {
+      const localRes = await tryUrl(`${LOCAL_IDE_BASE_URL}${endpointPath}`);
+      if (localRes) return localRes;
+    }
+  }
+
+  throw new Error('Local IDE companion server is not reachable');
+}
+
 export async function fetchIdeCatalog(refresh: boolean = false): Promise<{
   reachable: boolean;
   ides: IdeDetectionInfo[];
   workspaceDir: string;
 }> {
   try {
-    const res = await fetch(`/api/ide/catalog${refresh ? '?refresh=1' : ''}`);
-    if (res.ok) {
-      const data = await res.json();
-      return {
-        reachable: true,
-        ides: Array.isArray(data.ides) ? data.ides : [],
-        workspaceDir: data.workspaceDir || '',
-      };
-    }
+    const res = await fetchIdeEndpoint(`/api/ide/catalog${refresh ? '?refresh=1' : ''}`);
+    const data = await res.json();
+    return {
+      reachable: true,
+      ides: Array.isArray(data.ides) ? data.ides : [],
+      workspaceDir: data.workspaceDir || '',
+    };
   } catch {}
   return { reachable: false, ides: [], workspaceDir: '' };
 }
@@ -68,11 +108,9 @@ export async function detectIdeForLanguage(
   const lang = normalizeLanguage(language);
   const ide = getIdeForLanguage(lang);
   try {
-    const res = await fetch(`/api/ide/detect?language=${encodeURIComponent(lang)}${refresh ? '&refresh=1' : ''}`);
-    if (res.ok) {
-      const data = await res.json();
-      return { ...data, backendReachable: true };
-    }
+    const res = await fetchIdeEndpoint(`/api/ide/detect?language=${encodeURIComponent(lang)}${refresh ? '&refresh=1' : ''}`);
+    const data = await res.json();
+    return { ...data, backendReachable: true };
   } catch {}
   return {
     ideId: ide.id,
@@ -95,7 +133,7 @@ export async function openInSpecifiedIde(
   const ide = getIdeForLanguage(lang);
   const langMeta = getLanguageMeta(lang);
   try {
-    const res = await fetch('/api/ide/open', {
+    const res = await fetchIdeEndpoint('/api/ide/open', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, language: lang, filename, ...(meta || {}) }),
@@ -145,7 +183,7 @@ export async function saveToIdeWorkspace(
   filename: string = 'main'
 ): Promise<{ success: boolean; filename?: string; filePath?: string; lastModified?: number; size?: number; error?: string }> {
   try {
-    const res = await fetch('/api/ide/save-file', {
+    const res = await fetchIdeEndpoint('/api/ide/save-file', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, language: normalizeLanguage(language), filename }),
@@ -162,7 +200,7 @@ export async function readFromIdeWorkspace(
 ): Promise<{ success: boolean; exists?: boolean; code?: string; filename?: string; filePath?: string; lastModified?: number; size?: number; error?: string }> {
   try {
     const params = new URLSearchParams({ language: normalizeLanguage(language), filename });
-    const res = await fetch(`/api/ide/read-file?${params.toString()}`);
+    const res = await fetchIdeEndpoint(`/api/ide/read-file?${params.toString()}`);
     return await res.json();
   } catch (err: any) {
     return { success: false, exists: false, error: err?.message || 'Could not read from IDE workspace' };
@@ -173,7 +211,7 @@ export async function openIdeFolder(
   language?: ProgrammingLanguage
 ): Promise<{ success: boolean; workspaceDir?: string; error?: string }> {
   try {
-    const res = await fetch('/api/ide/open-folder', {
+    const res = await fetchIdeEndpoint('/api/ide/open-folder', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ language }),
@@ -189,7 +227,7 @@ export async function setCustomIdePath(
   customPath: string
 ): Promise<{ success: boolean; ideId?: IdeId; executablePath?: string; installed?: boolean; devCppPath?: string; error?: string }> {
   try {
-    const res = await fetch('/api/ide/set-custom-path', {
+    const res = await fetchIdeEndpoint('/api/ide/set-custom-path', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ideId, customPath }),

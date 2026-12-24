@@ -1698,16 +1698,18 @@ export const CodeEditorPage: React.FC<CodeEditorPageProps> = ({
                 </div>
                 <div>Detected Path: <span className="font-mono break-all">{activeIdeStatus.executablePath || 'None'}</span></div>
                 <div>Workspace Directory: <span className="font-mono break-all">{globalIdeWorkspace || workspaceDir}</span></div>
-                <div className="pt-1">
-                  <a
-                    href={activeIde.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline"
-                  >
-                    Official {activeIde.name} Download Page →
-                  </a>
-                </div>
+                {!activeIdeStatus.installed && (
+                  <div className="pt-1">
+                    <a
+                      href={activeIde.downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-amber-600 dark:text-amber-400 font-bold hover:underline"
+                    >
+                      Not installed — Download {activeIde.name} (Free) →
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
 

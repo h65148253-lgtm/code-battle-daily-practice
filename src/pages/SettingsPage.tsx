@@ -267,16 +267,22 @@ export const SettingsPage: React.FC = () => {
 
                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
                   <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">{ide.license}</span>
-                  <a
-                    href={ide.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-                  >
-                    <Download className="h-3 w-3" />
-                    {st?.installed ? 'Official Site' : 'Free Download'}
-                    <ExternalLink className="h-2.5 w-2.5" />
-                  </a>
+                  {st?.installed ? (
+                    <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                      <CheckCircle2 className="h-3 w-3" /> Auto-opens ready
+                    </span>
+                  ) : (
+                    <a
+                      href={ide.downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                    >
+                      <Download className="h-3 w-3" />
+                      Download
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  )}
                 </div>
               </div>
             );

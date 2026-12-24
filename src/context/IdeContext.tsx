@@ -164,36 +164,32 @@ export const IdeProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       if (res.installed && res.launched) {
-        showToast(`Opened ${res.filename || `${filename}.${langMeta.extension}`} in ${res.ideName}!`, 'success');
+        // Installed app opened automatically — no download link shown.
+        showToast(`Opened ${res.filename || `${filename}.${langMeta.extension}`} automatically in ${res.ideName}!`, 'success');
         setMissingIde(null);
         return res;
       }
 
-      // Not installed or backend unavailable → automatically direct to the official download page!
-      let popupBlocked = false;
+      // NOT installed -> only THEN show the official free download link for that language's IDE.
       if (!isAuto || (!dismissedAutoIdesRef.current.has(res.ideId) && res.backendReachable && !res.installed)) {
         if (res.backendReachable) {
-          const opened = triggerIdeDownloadRedirect(res.downloadUrl);
-          popupBlocked = !opened;
           showToast(
-            `${res.ideName} not installed — directing to free official download page.`,
+            `${res.ideName} is not installed — use the download link to install it.`,
             'warning',
             5000
           );
           setCustomPathInput(ideCatalog[res.ideId]?.executablePath || '');
           setCustomPathError(null);
-          setMissingIde({ response: res, code, filename, popupBlocked });
+          setMissingIde({ response: res, code, filename, popupBlocked: false });
         } else if (!isAuto) {
-          // Only show the desktop IDE download modal on explicit click when hosted online
-          popupBlocked = true;
           showToast(
-            `Using built-in free ${langMeta.name} IDE — or download ${res.ideName} (Free).`,
+            `${res.ideName} could not be checked from this browser — free download link provided.`,
             'info',
             4500
           );
           setCustomPathInput('');
           setCustomPathError(null);
-          setMissingIde({ response: res, code, filename, popupBlocked });
+          setMissingIde({ response: res, code, filename, popupBlocked: true });
         }
       }
 
@@ -319,14 +315,11 @@ export const IdeProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 {missingIde.response.backendReachable ? (
                   <>
-                    <strong>{modalIdeConfig.name}</strong> was not detected on this computer.
-                    {missingIde.popupBlocked
-                      ? ' Click the download button below to open its official download page.'
-                      : ' We automatically opened its official download page in a new tab (use the button below if blocked by your browser).'}
+                    <strong>{modalIdeConfig.name}</strong> is not installed on this computer. Use the free official download link below to install it, or continue coding right now inside the built-in free {modalLangMeta.name} IDE.
                   </>
                 ) : (
                   <>
-                    The local companion server (<code className="font-mono font-bold">server.cjs</code>) is not reachable, so the browser cannot automatically check or launch desktop executables. Run <code className="font-mono font-bold">npm run dev</code> on your PC for full auto-detection, or download <strong>{modalIdeConfig.name}</strong> directly below.
+                    The local companion server (<code className="font-mono font-bold">server.cjs</code>) was not found at <code className="font-mono font-bold">127.0.0.1:3001</code>, so the browser cannot check or auto-open desktop apps on this device. Start <code className="font-mono font-bold">npm run dev</code> on your PC for automatic desktop launching, or use the free download link below for <strong>{modalIdeConfig.name}</strong>.
                   </>
                 )}
               </p>

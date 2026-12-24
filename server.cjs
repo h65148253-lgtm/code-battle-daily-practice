@@ -338,15 +338,23 @@ function findInJetBrainsDirs(prefixes, executables) {
         if (!entry.isDirectory()) continue;
         if (!prefixes.some((p) => entry.name.toLowerCase().includes(p.toLowerCase()))) continue;
         for (const exe of executables) {
-          const direct = path.join(root, entry.name, 'bin', exe);
-          if (fs.existsSync(direct)) return direct;
-          // Handle Toolbox nested version folder
+          const directRoot = path.join(root, entry.name, exe);
+          if (fs.existsSync(directRoot)) return directRoot;
+          const directBin = path.join(root, entry.name, 'bin', exe);
+          if (fs.existsSync(directBin)) return directBin;
+          // Handle nested version folder (e.g. eclipse/java-2024-09/eclipse/eclipse.exe or NetBeans-22/netbeans/bin/netbeans64.exe)
           try {
             const subEntries = fs.readdirSync(path.join(root, entry.name), { withFileTypes: true });
             for (const sub of subEntries) {
               if (!sub.isDirectory()) continue;
-              const nested = path.join(root, entry.name, sub.name, 'bin', exe);
-              if (fs.existsSync(nested)) return nested;
+              const nestedRoot = path.join(root, entry.name, sub.name, exe);
+              if (fs.existsSync(nestedRoot)) return nestedRoot;
+              const nestedBin = path.join(root, entry.name, sub.name, 'bin', exe);
+              if (fs.existsSync(nestedBin)) return nestedBin;
+              const nestedEclipse = path.join(root, entry.name, sub.name, 'eclipse', exe);
+              if (fs.existsSync(nestedEclipse)) return nestedEclipse;
+              const nestedNetbeans = path.join(root, entry.name, sub.name, 'netbeans', 'bin', exe);
+              if (fs.existsSync(nestedNetbeans)) return nestedNetbeans;
             }
           } catch {}
         }
@@ -615,6 +623,14 @@ let db = loadDb();
 // ────────────────────────── EXPRESS & WEBSOCKET ──────────────────────────
 
 const app = express();
+// Allow Chrome/Edge Private Network Access so the deployed GitHub Pages site
+// can talk to the user's own local IDE companion server (http://127.0.0.1:3001)
+app.use((req, res, next) => {
+  if (req.headers['access-control-request-private-network']) {
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
+  }
+  next();
+});
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 
