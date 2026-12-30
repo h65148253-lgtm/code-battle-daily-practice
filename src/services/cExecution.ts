@@ -3,8 +3,9 @@ import { getLanguageMeta, getIdeForLanguage, normalizeLanguage } from '../data/l
 import { IdeDetectionInfo, IdeId } from '../data/ideCatalog';
 
 /**
- * Executes C code securely via Piston API (GCC 10.2.0)
- * Includes an intelligent offline fallback simulator if network is unavailable or sandboxed.
+ * Executes code in any supported programming language via Piston API.
+ * Uses local Dev-C++ MinGW GCC first for C/C++ when available,
+ * and falls back to an offline syntax/algorithm simulator if unreachable.
  */
 
 const PISTON_ENDPOINT = 'https://emkc.org/api/v2/piston/execute';

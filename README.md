@@ -1,95 +1,79 @@
-# C Programming Daily Challenge – Code Battle ⚔️
+# Code Battle – Multi-Language Daily Coding Practice
 
-A modern, responsive, two-player web application developed for two friends (Me & My Friend / Admin & Task Participant) to master C programming through daily challenges, competitive head-to-head duels, live compiler evaluation, and learning streak tracking.
+Practice daily coding challenges across **28 programming languages** with a **built-in free Monaco Editor IDE** in the browser and **automatic launching of each language's free standalone desktop IDE** (with download links shown only when an IDE is not installed).
 
----
+## Live Public Links
 
-## 🚀 Key Features
-
-### 1. Dual User System & Seamless Switching
-- **User 1 (Admin / Task Creator)**: Alex Rivera (`alex`) – Can create, edit, schedule, delete, and assign questions to either user or both.
-- **User 2 (Friend / Task Participant)**: Sam Chen (`sam`) – Solves daily challenges, receives duels, and challenges the admin.
-- **1-Click User Switcher**: Quickly switch between Alex and Sam via the top navbar pill to test the 2-person competitive dynamic instantly without re-typing passwords.
-- **Full Authentication**: Registration with role selection (`admin` or `friend`), custom avatar, credentials, and Supabase Auth support.
-
-### 2. Modern Dashboard & Head-to-Head Comparison
-- Personalized welcome card with current user level (e.g. *Pointer Grandmaster*, *Recursion Ninja*).
-- Real-time date display with glowing live indicator.
-- Today's assigned C programming challenge card with countdown, difficulty, topic badge, and one-click solve button.
-- Key Metrics: Total questions completed, Pending tasks, Current points, Daily streak flame counter, and Overall progress bar.
-- Friend's progress comparison: live score differences, problem solve ratio, and weekly activity comparison graph.
-
-### 3. Comprehensive Question Bank & Daily Task Management
-- Curated challenges covering all required C programming syllabus topics:
-  - **Beginner**: Introduction to C, Variables & Data Types, Operators, Conditional Statements, If-Else, Switch Case, Loops, Pattern Printing.
-  - **Intermediate**: Arrays, Strings, Functions, Recursion, Pointers, Structures & Unions, Searching, Sorting.
-  - **Advanced**: Dynamic Memory Allocation (`malloc`/`free`), File Handling, Linked Lists, Stack & Queue, Data Structures, Advanced Pointers.
-- **Question Details**: Title, markdown problem description, input/output formats, constraints, progressive hint accordion, sample input/output, starter boilerplate code, and hidden evaluation test cases.
-- **Task Creator Studio**: Admin can create, schedule future dates, set deadlines, and assign to Me, Friend, or Both.
-
-### 4. Interactive Code Arena (Monaco IDE & Compiler Sandbox)
-- Monaco Editor with C syntax highlighting (C99 standard).
-- **Run Code**: Compiles and executes C code against sample test cases or custom stdin values using the Piston GCC sandbox API with resilient client-side simulation fallback.
-- **Compilation Diagnostics**: Formatted compiler error outputs (`gcc`) pointing directly to error lines.
-- **Submit Solution**: Evaluates all sample and hidden test cases, computes execution times, and awards points with confetti animations!
-- **Points & Reward Rules**:
-  - Easy: **10 points**
-  - Medium: **20 points**
-  - Hard: **30 points**
-  - On-time bonus: **+5 points** (submitting before/on deadline)
-  - Daily goal bonus: **+10 points** (completing all assigned tasks for the day)
-
-### 5. Live Leaderboard & Head-to-Head Arena
-- 2-Player Battle Arena hero card displaying Alex vs Sam with animated VS badge and crown for the #1 rank.
-- Filter rankings by **All-Time**, **This Week**, and **This Month**.
-- Full metrics table: Total points, Solved breakdown (Easy, Medium, Hard), Pending count, Daily streak, and Success percentage.
-
-### 6. Performance Analytics
-- Powered by **Recharts**:
-  - Weekly problem-solving comparison bar chart.
-  - Difficulty distribution donut chart (Easy/Medium/Hard).
-  - Monthly cumulative points growth curve.
-  - Topic skill radar chart comparing proficiency in Loops, Pointers, Recursion, Memory, and Data Structures.
-
-### 7. "Challenge Your Friend" (Code Battle Duels)
-- Issue direct duel challenges to your friend on any C problem.
-- **Race Timer**: Calculates "Who finished first" with exact time deltas (e.g. Alex solved in 7m 12s vs Sam in 10m 10s).
-- **Side-by-Side Code Comparison**: Inspect both users' submitted C implementations side-by-side to compare memory management and algorithmic approaches.
-
-### 8. Notification & Reminder Center
-- Floating bell icon with unread counter.
-- Notifications for new assigned challenges, approaching deadlines (< 24h), friend completions, and streak reminders.
-
-### 9. Database & Supabase Cloud Sync
-- **Local Persistence**: Zero-configuration localStorage engine pre-seeded with rich questions, historical submissions, active challenges, and user profiles.
-- **Supabase Integration**: In the Settings page, enter your Supabase URL and Anon Key to test connection. Copy-paste the ready-to-run PostgreSQL schema script directly into the Supabase SQL Editor.
+- **Live Website (Public – Works on Any Wi-Fi / Phone / PC):**  
+  https://h65148253-lgtm.github.io/code-battle-daily-practice/
+- **GitHub Repository:**  
+  https://github.com/h65148253-lgtm/code-battle-daily-practice
+- **1-Click Full-Stack Auto-Deploy (Node.js + Real-Time WebSocket Sync):**  
+  https://render.com/deploy?repo=https://github.com/h65148253-lgtm/code-battle-daily-practice
 
 ---
 
-## 🛠️ Technology Stack
-- **Frontend**: React 18, TypeScript, Vite
-- **Styling**: Tailwind CSS (Dark Navy `#0a0d14` theme with Indigo, Purple, and Cyan accents)
-- **Code Editor**: `@monaco-editor/react` (Monaco Editor)
-- **Charts**: `recharts`
-- **Icons**: `lucide-react`
-- **Celebrations**: `canvas-confetti`
-- **Backend / Database**: Supabase (`@supabase/supabase-js`) & PostgreSQL
+## Features
+
+- **Daily Practice Hub (28 Languages / 84 Challenges):** Warmup (Easy), Core (Medium), and Mastery (Hard) problems with daily rotation, category/difficulty/status filters, customizable daily language goals, and streak tracking.
+- **Built-in Free Web IDE (Monaco Editor):** Syntax highlighting, bracket pair colorization, light/dark themes, line numbers, word wrap, template insertion, document upload (`.docx`, `.pdf`, `.txt`, source files), and remote execution via Piston API (with offline simulator fallback).
+- **Auto-Open Free Desktop IDEs (14 Free / Open-Source IDEs):** When running the local companion server (`server.cjs`), opening a challenge automatically launches that language's installed IDE with your file. **If an IDE is installed, it opens automatically with no download prompt.** Download links are shown **only** when an IDE is not installed.
+- **Works from the Public Website Too:** Chrome/Edge on the live HTTPS GitHub Pages site automatically checks the local companion server (`http://127.0.0.1:3001`) via Private Network Access headers to launch installed IDEs directly from your PC.
+- **Two-Player Real-Time Practice:** Register with personal Login ID/email, assign challenges to yourself or a friend, compare code side-by-side in duels, review submissions, and track analytics by language and topic.
+- **Optional Cloud Database:** Built-in Supabase configuration and SQL schema in **Settings**.
 
 ---
 
-## 🏃 Running the Application
+## Supported Languages & Free IDEs (28 Languages → 14 Free IDEs)
 
-The application is running locally at:
-```
-http://localhost:5173/
-```
+| Languages | Specified Free IDE | License | Official Download Page |
+|---|---|---|---|
+| **C, C++** | Dev-C++ (Embarcadero) | Free & Open-Source | https://github.com/Embarcadero/Dev-Cpp/releases |
+| **Python** | **Python IDLE (32-bit)** | Free & Open-Source | https://www.python.org/downloads/windows/ |
+| **Java** | Eclipse IDE | Free & Open-Source | https://www.eclipse.org/downloads/ |
+| **Go** | LiteIDE | Free & Open-Source | https://github.com/visualfc/liteide/releases |
+| **PHP** | Apache NetBeans | Free & Open-Source | https://netbeans.apache.org/front/main/download/ |
+| **C#** | Visual Studio Community | Free | https://visualstudio.microsoft.com/vs/community/ |
+| **Kotlin, Dart** | Android Studio | Free | https://developer.android.com/studio |
+| **SQL** | DBeaver Community | Free & Open-Source | https://dbeaver.io/download/ |
+| **Bash** | Git Bash | Free & Open-Source | https://git-scm.com/downloads |
+| **R** | RStudio Desktop | Free & Open-Source | https://posit.co/downloads/ |
+| **MATLAB / Octave** | GNU Octave | Free & Open-Source | https://octave.org/download |
+| **Lua** | ZeroBrane Studio | Free & Open-Source | https://studio.zerobrane.com/download |
+| **Assembly (NASM)** | SASM | Free & Open-Source | https://dman95.github.io/SASM/ |
+| **JavaScript, TypeScript, Rust, Ruby, Swift, Scala, Perl, Haskell, Elixir, Clojure, F#, Julia, PowerShell** | Visual Studio Code | Free | https://code.visualstudio.com/download |
 
-To run again in development:
+> **Python 32-bit note:** On `python.org/downloads/windows/`, choose the **Windows installer (32-bit)** link and keep **tcl/tk and IDLE** checked. When installed, the backend strictly detects 32-bit Python IDLE (such as `Python36-32`) and launches `pythonw.exe Lib\idlelib\idle.pyw -e <file.py>`.
+
+---
+
+## Run Locally (with Auto Desktop IDE Launch + Real-Time Sync)
+
 ```bash
+npm install
 npm run dev
 ```
 
-To build for production:
+- Frontend: `http://localhost:5173/`
+- Backend API, WebSocket & Desktop IDE Launcher: `http://127.0.0.1:3001`
+
+### Production Build & Single-Server Start
+
 ```bash
 npm run build
+npm start
 ```
+
+`server.cjs` serves the built `dist/` frontend together with `/api/*` REST routes, `/api/health`, and `/ws` WebSocket sync on a single port (`process.env.PORT || 3001`).
+
+### Deployment
+
+- **GitHub Pages (Live Now):** https://h65148253-lgtm.github.io/code-battle-daily-practice/ (static hosting; runs in browser with Monaco IDE + Piston execution + per-browser storage, or optional Supabase sync).
+- **Render (Full-Stack with WebSockets & Auto-Deploy):** Click the Render deploy button/link above — uses [`render.yaml`](render.yaml) (`autoDeploy: true`, free Node.js Web Service).
+- **Docker:** Built with [`Dockerfile`](Dockerfile).
+
+---
+
+## Tech Stack
+
+React 18 · TypeScript · Vite · Tailwind CSS · Monaco Editor (`@monaco-editor/react`) · Recharts · Express · WebSocket (`ws`) · Supabase (optional) · Piston API

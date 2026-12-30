@@ -279,18 +279,18 @@ export const CodeEditorPage: React.FC<CodeEditorPageProps> = ({
   // Real-Time WebSocket event listener: Live sync when Dev-C++ file is saved or program executed
   useEffect(() => {
     const unsubscribe = realtime.subscribe(async event => {
-      const targetName = `${activeFileName}.c`;
+      const targetName = activeFileWithExt;
       const isTarget = event.filename === targetName || event.filename?.toLowerCase() === targetName.toLowerCase();
 
-      // 1. When file is saved in Dev-C++ (Ctrl+S)
-      if (event.type === 'DEVCPP_FILE_SAVED') {
+      // 1. When file is saved in Dev-C++ or any watched desktop IDE (Ctrl+S)
+      if (event.type === 'DEVCPP_FILE_SAVED' || event.type === 'IDE_FILE_SAVED') {
         if (isTarget) {
           setCode(event.code || '');
           setFileSize(event.size || 0);
           setLastModifiedTime(event.lastModified || Date.now());
           setFileSyncPulse(true);
           setTimeout(() => setFileSyncPulse(false), 2000);
-          showToast(`⚡ Code automatically pasted into server from Dev-C++ (${targetName})!`, 'success', 3500);
+          showToast(`Code synced from ${activeIde.name} (${targetName})!`, 'success', 3500);
 
           // Auto-evaluate against test cases if enabled
           if (autoEvaluateOnSave && event.code && activeQuestion) {
@@ -338,7 +338,7 @@ export const CodeEditorPage: React.FC<CodeEditorPageProps> = ({
     });
 
     return () => unsubscribe();
-  }, [activeFileName, autoEvaluateOnSave, activeQuestion]);
+  }, [activeFileWithExt, activeIde.name, autoEvaluateOnSave, activeQuestion]);
 
   if (!activeQuestion) {
     return (
@@ -723,7 +723,7 @@ export const CodeEditorPage: React.FC<CodeEditorPageProps> = ({
             </select>
           </div>
 
-          {/* Language Switcher (All 16 Languages) */}
+          {/* Language Switcher (All 28 Languages) */}
           <select
             value={activeLanguage}
             onChange={e => handleLanguageChange(e.target.value as ProgrammingLanguage)}
@@ -1347,7 +1347,7 @@ export const CodeEditorPage: React.FC<CodeEditorPageProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
                             <FileCheck2 className="h-4 w-4" />
-                            {uploadedDocInfo?.name || `${activeFileName}.c`}
+                            {uploadedDocInfo?.name || activeFileWithExt}
                           </span>
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/30">
                             Parsed & Executed ({lines.length} lines • {fileSize} bytes)

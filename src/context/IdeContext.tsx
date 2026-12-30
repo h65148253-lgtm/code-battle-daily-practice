@@ -82,6 +82,7 @@ export const IdeProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [copiedPath, setCopiedPath] = useState(false);
   const [lastToast, setLastToast] = useState<{ message: string; type: 'success' | 'info' | 'warning' } | null>(null);
   const dismissedAutoIdesRef = useRef<Set<IdeId>>(new Set());
+  const recentAutoLaunchRef = useRef<Map<string, number>>(new Map());
 
   const showToast = (message: string, type: 'success' | 'info' | 'warning' = 'info', ms = 4200) => {
     setLastToast({ message, type });
@@ -130,6 +131,25 @@ export const IdeProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const lang = normalizeLanguage(language);
       const langMeta = getLanguageMeta(lang);
       const ide = getIdeForLanguage(lang);
+
+      // Deduplicate rapid auto-launch calls (e.g. card click + Arena mount effect)
+      const dedupeKey = `${ide.id}::${filename}::${lang}`;
+      if (isAuto) {
+        const prevTs = recentAutoLaunchRef.current.get(dedupeKey) || 0;
+        if (Date.now() - prevTs < 4000) {
+          return {
+            success: true,
+            installed: ideCatalog[ide.id]?.installed ?? false,
+            launched: false,
+            backendReachable,
+            language: lang,
+            ideId: ide.id,
+            ideName: ide.name,
+            downloadUrl: ide.downloadUrl,
+          };
+        }
+        recentAutoLaunchRef.current.set(dedupeKey, Date.now());
+      }
 
       // Avoid repeatedly auto-redirecting for an IDE the user already dismissed in this session
       if (isAuto && dismissedAutoIdesRef.current.has(ide.id)) {

@@ -13,6 +13,7 @@ class RealtimeService {
   private isConnected = false;
   private currentUserId: string | null = null;
   private reconnectTimer: any = null;
+  private reconnectAttempts = 0;
 
   constructor() {
     this.connect();
@@ -27,6 +28,12 @@ class RealtimeService {
 
   public connect() {
     if (typeof window === 'undefined') return;
+
+    // Static hosting (GitHub Pages) has no /ws endpoint — avoid endless console errors
+    if (window.location.hostname.endsWith('.github.io')) {
+      this.isConnected = false;
+      return;
+    }
 
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -45,6 +52,7 @@ class RealtimeService {
 
       this.ws.onopen = () => {
         this.isConnected = true;
+        this.reconnectAttempts = 0;
         this.emit({ type: 'CONNECTION_CHANGE', payload: { connected: true } });
         if (this.currentUserId) {
           this.ws?.send(JSON.stringify({ type: 'IDENTIFY', userId: this.currentUserId }));
@@ -63,14 +71,20 @@ class RealtimeService {
       this.ws.onclose = () => {
         this.isConnected = false;
         this.emit({ type: 'CONNECTION_CHANGE', payload: { connected: false } });
-        this.reconnectTimer = setTimeout(() => this.connect(), 3000);
+        this.reconnectAttempts += 1;
+        if (this.reconnectAttempts <= 3 || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          this.reconnectTimer = setTimeout(() => this.connect(), Math.min(3000 * this.reconnectAttempts, 15000));
+        }
       };
 
       this.ws.onerror = () => {
         this.isConnected = false;
       };
     } catch (e) {
-      this.reconnectTimer = setTimeout(() => this.connect(), 4000);
+      this.reconnectAttempts += 1;
+      if (this.reconnectAttempts <= 3) {
+        this.reconnectTimer = setTimeout(() => this.connect(), 5000);
+      }
     }
   }
 
@@ -94,9 +108,10 @@ class RealtimeService {
   }
 
   public async fetchServerState() {
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) return null;
     try {
       const res = await fetch('/api/state');
-      if (res.ok) {
+      if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
         return await res.json();
       }
     } catch (e) {}
@@ -226,9 +241,10 @@ class RealtimeService {
   }
 
   public async getNetworkIp() {
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) return null;
     try {
       const res = await fetch('/api/network-ip');
-      if (res.ok) return await res.json();
+      if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) return await res.json();
     } catch (e) {}
     return null;
   }

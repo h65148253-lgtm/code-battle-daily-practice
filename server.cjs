@@ -44,18 +44,14 @@ const IDE_CATALOG = {
     ],
     scanPrefixes: [],
   },
-  thonny: {
-    id: 'thonny',
-    name: 'Thonny',
-    vendor: 'Thonny.org',
+  'python-idle-32': {
+    id: 'python-idle-32',
+    name: 'Python IDLE (32-bit)',
+    vendor: 'Python Software Foundation',
     license: 'Free & Open-Source',
-    downloadUrl: 'https://thonny.org/',
-    executables: ['thonny.exe'],
-    windowsPaths: [
-      '%LOCALAPPDATA%\\Programs\\Thonny\\thonny.exe',
-      '%PROGRAMFILES(X86)%\\Thonny\\thonny.exe',
-      '%PROGRAMFILES%\\Thonny\\thonny.exe',
-    ],
+    downloadUrl: 'https://www.python.org/downloads/windows/',
+    executables: ['pythonw.exe', 'python.exe'],
+    windowsPaths: [],
     scanPrefixes: [],
   },
   eclipse: {
@@ -228,7 +224,7 @@ const IDE_CATALOG = {
 const LANGUAGE_META = {
   c: { ext: 'c', ideId: 'devcpp' },
   cpp: { ext: 'cpp', ideId: 'devcpp' },
-  python: { ext: 'py', ideId: 'thonny' },
+  python: { ext: 'py', ideId: 'python-idle-32' },
   java: { ext: 'java', ideId: 'eclipse' },
   javascript: { ext: 'js', ideId: 'vscode' },
   typescript: { ext: 'ts', ideId: 'vscode' },
@@ -405,6 +401,83 @@ function findOnPath(exeName) {
   return null;
 }
 
+function is32BitPython(pythonExe) {
+  try {
+    const out = execFileSync(pythonExe, ['-c', 'import struct; print(struct.calcsize("P")*8)'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 3000,
+      encoding: 'utf8',
+    });
+    return out.trim() === '32';
+  } catch {
+    return false;
+  }
+}
+
+function findPythonIdle32() {
+  if (process.platform !== 'win32') return null;
+
+  const candidates = [];
+  const searchRoots = [
+    path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Python'),
+    process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
+    'C:\\',
+    process.env.ProgramFiles || 'C:\\Program Files',
+  ];
+
+  // Prioritize explicit *-32 folders first
+  for (const root of searchRoots) {
+    if (!root || !fs.existsSync(root)) continue;
+    try {
+      const entries = fs.readdirSync(root, { withFileTypes: true });
+      const matching = entries
+        .filter((e) => e.isDirectory() && /^python/i.test(e.name))
+        .sort((a, b) => {
+          const a32 = /-32$/i.test(a.name) ? 0 : 1;
+          const b32 = /-32$/i.test(b.name) ? 0 : 1;
+          if (a32 !== b32) return a32 - b32;
+          return b.name.localeCompare(a.name);
+        });
+      for (const entry of matching) {
+        const dir = path.join(root, entry.name);
+        const pyw = path.join(dir, 'pythonw.exe');
+        const py = path.join(dir, 'python.exe');
+        const idlePyw = path.join(dir, 'Lib', 'idlelib', 'idle.pyw');
+        if (fs.existsSync(idlePyw) && (fs.existsSync(pyw) || fs.existsSync(py))) {
+          candidates.push(fs.existsSync(pyw) ? pyw : py);
+        }
+      }
+    } catch {}
+  }
+
+  // Also check Windows Python launcher `py -3-32`
+  try {
+    const out = execFileSync('py', ['-3-32', '-c', 'import sys; print(sys.executable)'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 3000,
+      encoding: 'utf8',
+    });
+    const exe = out.trim();
+    if (exe && fs.existsSync(exe)) {
+      const dir = path.dirname(exe);
+      const pyw = path.join(dir, 'pythonw.exe');
+      const idlePyw = path.join(dir, 'Lib', 'idlelib', 'idle.pyw');
+      if (fs.existsSync(idlePyw)) {
+        candidates.unshift(fs.existsSync(pyw) ? pyw : exe);
+      }
+    }
+  } catch {}
+
+  for (const cand of candidates) {
+    const dir = path.dirname(cand);
+    const pyCheck = fs.existsSync(path.join(dir, 'python.exe')) ? path.join(dir, 'python.exe') : cand;
+    if (/-32([\\/]|$)/i.test(cand) || is32BitPython(pyCheck)) {
+      return cand;
+    }
+  }
+  return null;
+}
+
 const detectionCache = new Map();
 const CACHE_TTL_MS = 30000;
 
@@ -434,7 +507,12 @@ function detectIde(ideId, bypassCache = false) {
     foundPath = customPaths[ideId];
   }
 
-  // 2. Check standard Windows install paths
+  // 2. Specialized detector for Python IDLE (32-bit)
+  if (!foundPath && ideId === 'python-idle-32') {
+    foundPath = findPythonIdle32();
+  }
+
+  // 3. Check standard Windows install paths
   if (!foundPath && process.platform === 'win32') {
     for (const raw of config.windowsPaths) {
       const expanded = expandEnvPath(raw);
@@ -445,7 +523,7 @@ function detectIde(ideId, bypassCache = false) {
     }
   }
 
-  // 3. Scan versioned install folders (Eclipse, NetBeans, GNU Octave)
+  // 4. Scan versioned install folders (Eclipse, NetBeans, GNU Octave)
   if (!foundPath && process.platform === 'win32' && config.scanPrefixes && config.scanPrefixes.length > 0) {
     foundPath = findInJetBrainsDirs(config.scanPrefixes, config.executables);
   }
@@ -453,8 +531,8 @@ function detectIde(ideId, bypassCache = false) {
     foundPath = findInGNUOctave();
   }
 
-  // 4. Check PATH via where.exe / which (safe execFileSync, no shell)
-  if (!foundPath) {
+  // 5. Check PATH via where.exe / which (skip generic PATH for python-idle-32 so 64-bit Python doesn't hijack it)
+  if (!foundPath && ideId !== 'python-idle-32') {
     for (const exe of config.executables) {
       const fromPath = findOnPath(exe);
       if (fromPath) {
@@ -508,6 +586,21 @@ function getWorkspacePathForFile(lang, filename) {
 
 function launchIdeExecutable(executablePath, filePath, ideId) {
   const lower = executablePath.toLowerCase();
+  if (ideId === 'python-idle-32') {
+    const dir = path.dirname(executablePath);
+    const idlePyw = path.join(dir, 'Lib', 'idlelib', 'idle.pyw');
+    const args = fs.existsSync(idlePyw)
+      ? [idlePyw, '-e', filePath]
+      : ['-m', 'idlelib', '-e', filePath];
+    const child = spawn(executablePath, args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false,
+    });
+    child.unref();
+    return;
+  }
+
   if (ideId === 'gitbash') {
     const dir = path.dirname(filePath);
     const child = spawn(executablePath, [`--cd=${dir}`], {
@@ -672,7 +765,7 @@ wss.on('connection', (ws) => {
   });
 });
 
-// Watch Dev-C++ workspace for live Ctrl+S sync
+// Watch Dev-C++ and multi-language IDE workspaces for live Ctrl+S sync
 try {
   fs.watch(DEVCPP_WORKSPACE_DIR, { persistent: false }, (eventType, filename) => {
     if (!filename || (!filename.endsWith('.c') && !filename.endsWith('.cpp'))) return;
@@ -684,6 +777,27 @@ try {
       broadcast({
         type: 'DEVCPP_FILE_SAVED',
         filename,
+        code,
+        size: stat.size,
+        lastModified: stat.mtimeMs,
+      });
+    } catch {}
+  });
+} catch {}
+
+try {
+  fs.watch(IDE_WORKSPACE_DIR, { persistent: false, recursive: process.platform === 'win32' }, (eventType, relName) => {
+    if (!relName) return;
+    const fullPath = path.join(IDE_WORKSPACE_DIR, relName);
+    if (!fs.existsSync(fullPath)) return;
+    try {
+      const stat = fs.statSync(fullPath);
+      if (!stat.isFile()) return;
+      const code = fs.readFileSync(fullPath, 'utf8');
+      broadcast({
+        type: 'IDE_FILE_SAVED',
+        filename: path.basename(fullPath),
+        relativePath: relName,
         code,
         size: stat.size,
         lastModified: stat.mtimeMs,

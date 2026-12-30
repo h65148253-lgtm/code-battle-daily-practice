@@ -96,25 +96,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<{ success: boolean; error?: string }> => {
     const cleanId = identifier.trim().toLowerCase();
 
-    // Try server API first
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: cleanId, loginId: cleanId, email: cleanId, password: pass }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success && data.user) {
-        setCurrentUserState(data.user);
-        setSessionUser(data.user);
-        realtime.setUserId(data.user.id);
-        return { success: true };
+    // Try server API first (skip on static GitHub Pages)
+    if (typeof window === 'undefined' || !window.location.hostname.endsWith('.github.io')) {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: cleanId, loginId: cleanId, email: cleanId, password: pass }),
+        });
+        if ((res.headers.get('content-type') || '').includes('application/json')) {
+          const data = await res.json();
+          if (res.ok && data.success && data.user) {
+            setCurrentUserState(data.user);
+            setSessionUser(data.user);
+            realtime.setUserId(data.user.id);
+            return { success: true };
+          }
+          if (data.error) {
+            return { success: false, error: data.error };
+          }
+        }
+      } catch (e) {
+        // Offline / Local storage fallback
       }
-      if (data.error) {
-        return { success: false, error: data.error };
-      }
-    } catch (e) {
-      // Offline / Local storage fallback
     }
 
     // Local DB verification by username or email
@@ -154,31 +158,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .toLowerCase()
       .replace(/[^a-zA-Z0-9_-]/g, '');
 
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: cleanEmail,
-          loginId: cleanLoginId,
-          username: cleanLoginId,
-          password: data.password,
-          name: data.name.trim(),
-          role: data.role,
-          avatar: data.avatar,
-        }),
-      });
-      const resJson = await res.json();
-      if (res.ok && resJson.success && resJson.user) {
-        // Update registered users list, but DO NOT log in!
-        setUsers((prev) => [...prev.filter((u) => u.id !== resJson.user.id), resJson.user]);
-        saveUsers([...users.filter((u) => u.id !== resJson.user.id), resJson.user]);
-        return { success: true, user: resJson.user };
-      }
-      if (resJson.error) {
-        return { success: false, error: resJson.error };
-      }
-    } catch (e) {}
+    if (typeof window === 'undefined' || !window.location.hostname.endsWith('.github.io')) {
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: cleanEmail,
+            loginId: cleanLoginId,
+            username: cleanLoginId,
+            password: data.password,
+            name: data.name.trim(),
+            role: data.role,
+            avatar: data.avatar,
+          }),
+        });
+        if ((res.headers.get('content-type') || '').includes('application/json')) {
+          const resJson = await res.json();
+          if (res.ok && resJson.success && resJson.user) {
+            // Update registered users list, but DO NOT log in!
+            setUsers((prev) => [...prev.filter((u) => u.id !== resJson.user.id), resJson.user]);
+            saveUsers([...users.filter((u) => u.id !== resJson.user.id), resJson.user]);
+            return { success: true, user: resJson.user };
+          }
+          if (resJson.error) {
+            return { success: false, error: resJson.error };
+          }
+        }
+      } catch (e) {}
+    }
 
     // Local fallback
     const existsEmail = users.some((u) => u.email.toLowerCase() === cleanEmail);
